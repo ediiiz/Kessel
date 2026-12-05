@@ -10,6 +10,8 @@
    * appliance. That read is not blocking: a daemon that cannot answer `GET /api/health` costs this
    * page a line of text, not its form.
    */
+  import { APP_NAME } from '$lib/index.js';
+  import { t } from '$lib/i18n.svelte';
   import { TriangleAlert } from '$lib/icons';
   import { Skeleton } from '$lib/components/ui/skeleton';
   import { enter, leave } from '$lib/motion';
@@ -44,12 +46,12 @@
 </script>
 
 <svelte:head>
-  <title>Settings — Kessel</title>
+  <title>{t('settings.pageTitle', { app: APP_NAME })}</title>
 </svelte:head>
 
 <div class="flex flex-col gap-5">
   <header in:enter|global={{ index: 0 }}>
-    <h1 class="text-2xl font-semibold tracking-tight">Settings</h1>
+    <h1 class="text-2xl font-semibold tracking-tight">{t('settings.title')}</h1>
     {#await build then health}
       <p class="text-muted-foreground mt-1 font-mono text-xs" data-testid="build-version">
         {health.name}

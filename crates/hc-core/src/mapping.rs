@@ -817,7 +817,8 @@ impl LiveDescriptions {
     ///
     /// Only `access`, `available` and numeric bounds are overlaid; an update item cannot revise the
     /// kind, key, `refCID` or enumeration. Bounds apply only to a [`ValueType::Numeric`].
-    fn overlay<'e>(&self, entity: &'e Entity) -> Cow<'e, Entity> {
+    #[must_use]
+    pub fn overlay<'e>(&self, entity: &'e Entity) -> Cow<'e, Entity> {
         let Some(live) = self.by_uid.get(&entity.uid) else {
             return Cow::Borrowed(entity);
         };

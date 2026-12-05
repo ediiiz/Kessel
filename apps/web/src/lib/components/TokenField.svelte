@@ -9,6 +9,7 @@
    * or a log line. `TokenField.test.ts` checks `textContent` and every `[title]`, so if you add a
    * tooltip here, do not interpolate the token into it.
    */
+  import { t } from '$lib/i18n.svelte';
   import { Eye, EyeOff, KeyRound } from '$lib/icons';
 
   const {
@@ -37,7 +38,7 @@
   <label class="flex flex-col gap-1">
     <span class="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
       <KeyRound class="size-3.5" aria-hidden="true" />
-      API token
+      {t('token.label')}
     </span>
     <div class="flex gap-2">
       <input
@@ -53,7 +54,7 @@
         data-testid="token-reveal"
         type="button"
         onclick={toggleReveal}
-        aria-label={revealed ? 'Hide the token' : 'Show the token'}
+        aria-label={revealed ? t('token.hide') : t('token.show')}
         class="press text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg border"
       >
         {#if revealed}

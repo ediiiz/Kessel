@@ -196,6 +196,22 @@ pub struct EntityDescriptor {
     /// `None` means no value: either the device has no running task, or the appliance has not
     /// reported this uid.
     pub value: Option<String>,
+    /// Whether Home Assistant shows this feature enabled in its prominent section: the catalogue's
+    /// curation, else the built-in heuristic. The dashboard offers these first, so the controls it
+    /// puts up front are the ones the device page in Home Assistant puts up front.
+    pub prominent: bool,
+    /// Whether the appliance currently offers this feature: its live `available` word, else the
+    /// description's, else `true`. An option the selected programme does not use reads `false`.
+    pub available: bool,
+    /// The number's bounds and step, the appliance's live word first; `None` when not numeric or
+    /// not declared. The dashboard's − / + controls step by these.
+    pub min: Option<i64>,
+    /// See [`Self::min`].
+    pub max: Option<i64>,
+    /// See [`Self::min`].
+    pub step: Option<i64>,
+    /// The unit Home Assistant is told, e.g. `°C` or `s`.
+    pub unit: Option<String>,
 }
 
 /// One of the appliance's programmes, as the dashboard lists it.

@@ -63,4 +63,32 @@ option_labels: { [key in string]: string },
  * `None` means no value: either the device has no running task, or the appliance has not
  * reported this uid.
  */
-value: string | null, };
+value: string | null, 
+/**
+ * Whether Home Assistant shows this feature enabled in its prominent section: the catalogue's
+ * curation, else the built-in heuristic. The dashboard offers these first, so the controls it
+ * puts up front are the ones the device page in Home Assistant puts up front.
+ */
+prominent: boolean, 
+/**
+ * Whether the appliance currently offers this feature: its live `available` word, else the
+ * description's, else `true`. An option the selected programme does not use reads `false`.
+ */
+available: boolean, 
+/**
+ * The number's bounds and step, the appliance's live word first; `None` when not numeric or
+ * not declared. The dashboard's − / + controls step by these.
+ */
+min: number | null, 
+/**
+ * See [`Self::min`].
+ */
+max: number | null, 
+/**
+ * See [`Self::min`].
+ */
+step: number | null, 
+/**
+ * The unit Home Assistant is told, e.g. `°C` or `s`.
+ */
+unit: string | null, };

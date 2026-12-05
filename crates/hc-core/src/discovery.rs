@@ -663,6 +663,14 @@ fn insert_number_range(map: &mut Map<String, Value>, range: hc_profile::NumericR
 /// HA discards the whole config when a key or `device_class` does not belong to the platform, so
 /// one misplaced field means a missing entity. A single final pass also covers keys added later.
 fn sanitize_for_platform(map: &mut Map<String, Value>, component: &str) {
+    // HA files only controls under Configuration and refuses the whole config of a reading that
+    // claims it. A catalogue can say `config` for a feature the appliance declares read-only, so a
+    // reading keeps its place on the device page under Diagnostic instead of vanishing.
+    if matches!(component, "sensor" | "binary_sensor")
+        && map.get("entity_category").and_then(Value::as_str) == Some("config")
+    {
+        map.insert("entity_category".to_owned(), Value::from("diagnostic"));
+    }
     // `unit_of_measurement` is sensor/number only; `state_class` sensor only.
     if !matches!(component, "sensor" | "number") {
         map.remove("unit_of_measurement");
@@ -1148,5 +1156,48 @@ fn control_config(base: &str, device: &DeviceId, control: &ProgrammeControl) -> 
         id: control.id.to_owned(),
         component: "button",
         payload: Value::Object(payload),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Map, Value};
+
+    use super::sanitize_for_platform;
+
+    fn category_after(component: &str, category: &str) -> Option<String> {
+        let mut map = Map::new();
+        map.insert("entity_category".to_owned(), Value::from(category));
+        sanitize_for_platform(&mut map, component);
+        map.get("entity_category")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    }
+
+    #[test]
+    fn a_reading_filed_under_configuration_moves_to_diagnostic() {
+        assert_eq!(
+            category_after("sensor", "config").as_deref(),
+            Some("diagnostic")
+        );
+        assert_eq!(
+            category_after("binary_sensor", "config").as_deref(),
+            Some("diagnostic")
+        );
+    }
+
+    #[test]
+    fn a_control_keeps_its_configuration_category() {
+        for component in ["switch", "select", "number", "button"] {
+            assert_eq!(
+                category_after(component, "config").as_deref(),
+                Some("config"),
+                "{component}"
+            );
+        }
+        assert_eq!(
+            category_after("sensor", "diagnostic").as_deref(),
+            Some("diagnostic")
+        );
     }
 }

@@ -31,6 +31,12 @@ function pointer(suffix: string, value: string | null): EntityDescriptor {
     options: [ECO, GLASS],
     label: suffix,
     label_source: 'prefix',
+    prominent: false,
+    available: true,
+    min: null,
+    max: null,
+    step: null,
+    unit: null,
     description: null,
     option_labels: {},
     value,
@@ -47,6 +53,12 @@ function operationState(value: string): EntityDescriptor {
     options: [],
     label: 'OperationState',
     label_source: 'prefix',
+    prominent: false,
+    available: true,
+    min: null,
+    max: null,
+    step: null,
+    unit: null,
     description: null,
     option_labels: {},
     value,
@@ -224,5 +236,27 @@ describe('programme_card_is_read_only_without_a_writer', () => {
     const running = mount({ active: ECO, write: undefined });
     expect(running.query('programme-stop')).toBeNull();
     running.destroy();
+  });
+});
+
+describe('programme_card_shows_the_duration', () => {
+  it('falls back to the estimated total when no remaining time is reported', () => {
+    const remaining = { ...operationState(''), uid: 544, value: null };
+    const estimated = { ...operationState(''), uid: 531, value: '22440' };
+    const card = render(ProgrammeCard, {
+      entities: [
+        pointer('ActiveProgram', '0'),
+        pointer('SelectedProgram', ECO),
+        { ...remaining, feature_key: 'BSH.Common.Option.RemainingProgramTime' },
+        { ...estimated, feature_key: 'BSH.Common.Option.EstimatedTotalProgramTime' },
+      ],
+      programs: PROGRAMS,
+      slug: 'appliance',
+      role: 'washerdryer',
+      write: refuse,
+    });
+    const shown = card.query('programme-remaining')?.textContent ?? '';
+    expect(shown).toContain('6');
+    expect(shown).toContain('14');
   });
 });

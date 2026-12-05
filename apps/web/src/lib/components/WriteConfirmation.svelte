@@ -5,6 +5,7 @@
    * toast raised there. The dialog is controlled by {@link WriteGate.pending}, so the gate is the one
    * answer to "is a write awaiting confirmation".
    */
+  import { t } from '$lib/i18n.svelte';
   import { Flame, Send } from '$lib/icons';
   import { isHeating } from '$lib/appliance';
   import * as Dialog from '$lib/components/ui/dialog';
@@ -37,8 +38,8 @@
     {#if gate.pending !== null}
       {@const pending = gate.pending}
       <Dialog.Header>
-        <Dialog.Title>Send to the appliance?</Dialog.Title>
-        <Dialog.Description class="sr-only">Confirm the change.</Dialog.Description>
+        <Dialog.Title>{t('write.sendQuestion')}</Dialog.Title>
+        <Dialog.Description class="sr-only">{t('write.confirm')}</Dialog.Description>
       </Dialog.Header>
 
       <div class="bg-muted/40 flex flex-col gap-1 rounded-lg p-3" data-testid="write-pending">
@@ -56,7 +57,7 @@
           data-testid="write-heat-warning"
         >
           <Flame class="mt-px size-3.5 shrink-0" aria-hidden="true" />
-          <span> This appliance produces heat. </span>
+          <span> {t('write.heat')} </span>
         </p>
       {/if}
 
@@ -68,7 +69,7 @@
           onclick={() => gate.cancel()}
           class="press hover:bg-muted inline-flex h-8 items-center rounded-lg border px-3 text-sm font-medium disabled:opacity-50"
         >
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           type="button"
@@ -78,7 +79,7 @@
           class="press bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium disabled:opacity-50"
         >
           <Send class="size-3.5" aria-hidden="true" />
-          {gate.busy ? 'Sending…' : 'Send'}
+          {gate.busy ? t('write.sendingShort') : t('write.send')}
         </button>
       </Dialog.Footer>
     {/if}

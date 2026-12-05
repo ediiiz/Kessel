@@ -4,6 +4,7 @@
    * is exposed but has not reported shows an em dash. Values flash when the live stream changes
    * them.
    */
+  import { t } from '$lib/i18n.svelte';
   import type { EntityDescriptor, ProgramDescriptor } from '$lib/api-types';
   import { OVERVIEW_KEYS } from '$lib/appliance';
   import { displayValue, progressPercent, readsAsOn } from '$lib/value';
@@ -53,12 +54,12 @@
       const raw = match.value;
       return [
         {
-          label,
+          label: t(label),
           key: match.feature_key ?? '',
           value:
             zero !== undefined && raw === '0'
-              ? zero
-              : displayValue(match.feature_key, raw, programs),
+              ? t(zero)
+              : displayValue(match.feature_key, raw, programs, match.option_labels),
           // Read separately from the label because this one drives a bar as well as a string, and the
           // bar must not appear for a value that is not a percentage. `progressPercent` returns
           // `null` for anything outside 0–100, which is also what `displayValue` keys off.
@@ -72,7 +73,7 @@
 
 {#if tiles.length > 0}
   <section class="flex flex-col gap-3" data-testid="entity-overview" in:enter|global={{ index }}>
-    <h2 class="text-lg font-semibold tracking-tight">Status</h2>
+    <h2 class="text-lg font-semibold tracking-tight">{t('overview.title')}</h2>
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {#each tiles as tile (tile.key)}
         <li

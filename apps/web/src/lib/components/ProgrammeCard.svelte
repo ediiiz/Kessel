@@ -9,11 +9,18 @@
    * whether the appliance should select, start or stop; its answer is the toast. Without a `write`
    * callback the card is read-only.
    */
+  import { t } from '$lib/i18n.svelte';
   import type { EntityDescriptor, ProgramDescriptor } from '$lib/api-types';
   import { CircleStop, Play, Timer } from '$lib/icons';
   import { isHeating } from '$lib/appliance';
   import * as Select from '$lib/components/ui/select';
-  import { ACTIVE_PROGRAM, NO_PROGRAMME, SELECTED_PROGRAM, programmeRuns } from '$lib/programme';
+  import {
+    ACTIVE_PROGRAM,
+    NO_PROGRAMME,
+    SELECTED_PROGRAM,
+    offeredProgrammes,
+    programmeRuns,
+  } from '$lib/programme';
   import { displayValue, programFor, progressPercent } from '$lib/value';
   import { enter, flash } from '$lib/motion';
   import { WriteGate, type ProposedWrite, type Writer } from '$lib/write.svelte';
@@ -45,7 +52,16 @@
 
   const active = $derived(find('Root.ActiveProgram'));
   const selected = $derived(find('Root.SelectedProgram'));
-  const remaining = $derived(find('Option.RemainingProgramTime'));
+  /**
+   * How long the programme takes, or still takes. Some appliances (a washer-dryer) report the time
+   * left only while running and the planned length as `EstimatedTotalProgramTime` instead, so the
+   * first of the two that carries a value is shown.
+   */
+  const remaining = $derived(
+    [find('Option.RemainingProgramTime'), find('Option.EstimatedTotalProgramTime')].find(
+      (entity) => entity?.value !== null && entity?.value !== undefined,
+    ) ?? find('Option.RemainingProgramTime'),
+  );
   const progress = $derived(find('Option.ProgramProgress'));
   const operation = $derived(find('Status.OperationState'));
 
@@ -60,7 +76,12 @@
   );
 
   /** The programmes this profile names by key: the only ones a write can address. */
-  const named = $derived(programs.filter((program) => program.feature_key !== null));
+  const named = $derived(
+    offeredProgrammes(
+      programs.filter((program) => program.feature_key !== null),
+      entities,
+    ),
+  );
   /** The selected programme, when the appliance reports one this profile names by key. */
   const current = $derived(
     named.find((program) => program === programFor(selected?.value ?? null, programs)) ?? null,
@@ -86,7 +107,7 @@
     propose(send, {
       featureKey: selected?.feature_key ?? SELECTED_PROGRAM,
       value: key,
-      label: `Select ${program.label}`,
+      label: t('programme.select', { name: program.label }),
     });
   }
 </script>
@@ -100,7 +121,7 @@
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
         <p class="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {running ? 'Running' : 'Selected programme'}
+          {running ? t('programme.running') : t('programme.selected')}
         </p>
         <p class="mt-1 truncate text-2xl font-semibold tracking-tight" data-testid="programme-name">
           {name}
@@ -111,7 +132,7 @@
           class="bg-primary/10 text-primary shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
           data-testid="programme-operation"
         >
-          {displayValue(operation.feature_key, operation.value)}
+          {displayValue(operation.feature_key, operation.value, [], operation.option_labels)}
         </span>
       {/if}
     </div>
@@ -127,11 +148,11 @@
           >
             <Select.Trigger
               data-testid="programme-select"
-              aria-label="Programme"
+              aria-label={t('programme.label')}
               disabled={gate.busy}
-              class="bg-surface-strong h-11 w-full rounded-2xl sm:flex-1"
+              class="bg-surface-strong h-11 w-full rounded-2xl px-4 data-[size=default]:h-11 sm:flex-1"
             >
-              {current?.label ?? 'Choose a programme'}
+              {current?.label ?? t('programme.choose')}
             </Select.Trigger>
             <Select.Content>
               <Select.Group>
@@ -155,13 +176,15 @@
               propose(send, {
                 featureKey: active?.feature_key ?? ACTIVE_PROGRAM,
                 value: NO_PROGRAMME,
-                label: `Stop ${name ?? 'programme'}`,
+                label: t('programme.stop', { name: name ?? t('programme.stopFallback') }),
               });
             }}
             class="press bg-destructive hover:bg-destructive/90 inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60"
           >
             <CircleStop class="size-4" aria-hidden="true" />
-            {gate.sending === null ? `Stop ${name ?? 'programme'}` : 'Stopping…'}
+            {gate.sending === null
+              ? t('programme.stop', { name: name ?? t('programme.stopFallback') })
+              : t('programme.stopping')}
           </button>
         {:else if current !== null}
           {@const program = current}
@@ -175,13 +198,15 @@
               propose(send, {
                 featureKey: active?.feature_key ?? ACTIVE_PROGRAM,
                 value: program.feature_key ?? '',
-                label: `Start ${program.label}`,
+                label: t('programme.start', { name: program.label }),
               });
             }}
             class="press bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold disabled:cursor-wait disabled:opacity-60"
           >
             <Play class="size-4" aria-hidden="true" />
-            {gate.sending === null ? `Start ${program.label}` : 'Starting…'}
+            {gate.sending === null
+              ? t('programme.start', { name: program.label })
+              : t('programme.starting')}
           </button>
         {/if}
       </div>
@@ -191,7 +216,7 @@
       <div class="flex items-end justify-between gap-3">
         <p class="text-muted-foreground flex items-center gap-1.5 text-sm">
           <Timer class="size-4" aria-hidden="true" />
-          {running ? 'Time remaining' : 'Duration'}
+          {running ? t('programme.timeRemaining') : t('programme.duration')}
         </p>
         <p
           class="text-4xl font-semibold tracking-tight tabular-nums"

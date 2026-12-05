@@ -55,3 +55,24 @@ export function programmeWriter(api: ProgrammeRoutes): Writer {
       : api.startProgram(slug, { program: request.value });
   };
 }
+
+/**
+ * The programmes worth offering: every named one, except a favourite slot the appliance reports
+ * as unused (`BSH.Common.Setting.Favorite.NNN.Functionality` other than `Program`). Selecting an
+ * empty favourite is refused by the appliance.
+ */
+export function offeredProgrammes<P extends { feature_key: string | null }>(
+  programs: readonly P[],
+  entities: readonly { feature_key: string | null; value: string | null }[],
+): P[] {
+  return programs.filter((program) => {
+    const slot = /\.Favorite\.(\d+)$/u.exec(program.feature_key ?? '')?.[1];
+    if (slot === undefined) return true;
+    const functionality = entities.find((entity) =>
+      entity.feature_key?.endsWith(`.Setting.Favorite.${slot}.Functionality`),
+    );
+    return functionality?.value === undefined || functionality.value === null
+      ? true
+      : functionality.value === 'Program';
+  });
+}

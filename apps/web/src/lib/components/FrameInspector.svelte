@@ -64,12 +64,13 @@
   import {
     atPublishInterval,
     frameTime,
+    inspectorText,
     keyOf,
     levelClass,
     levelLabel,
-    type Schedule,
     SOURCE_HUES,
     SOURCE_LABELS,
+    type Schedule,
   } from '$lib/inspector-view';
   import { type FrameFilter, isFiltered, TRACE_LEVELS, TRACE_SOURCES } from '$lib/sse';
   import { cn } from '$lib/utils.js';
@@ -270,19 +271,22 @@
           <span class={cn('relative size-2.5 rounded-full', paused ? 'bg-warning' : 'bg-success')}
           ></span>
         </span>
-        <span class="font-semibold">{paused ? 'Paused' : 'Live'}</span>
+        <span class="font-semibold"
+          >{paused ? inspectorText('frames.paused') : inspectorText('frames.live')}</span
+        >
         <span class="text-muted-foreground tabular-nums" data-testid="frame-count"
-          >{frameCount} events</span
+          >{inspectorText('frames.events', { count: frameCount })}</span
         >
         {#if paused}
           <span
             class="bg-warning/15 text-warning rounded-full px-2 py-0.5 text-xs font-medium"
             data-testid="frame-held"
           >
-            paused — {held} held
+            {inspectorText('frames.held', { count: held })}
           </span>
         {:else if !settings.follow}
-          <span class="text-muted-foreground text-xs" data-testid="frame-parked">not following</span
+          <span class="text-muted-foreground text-xs" data-testid="frame-parked"
+            >{inspectorText('frames.notFollowing')}</span
           >
         {/if}
       </p>
@@ -301,10 +305,10 @@
         >
           {#if paused}
             <Play class="size-3.5" aria-hidden="true" />
-            Resume
+            {inspectorText('frames.resume')}
           {:else}
             <Pause class="size-3.5" aria-hidden="true" />
-            Pause
+            {inspectorText('frames.pause')}
           {/if}
         </button>
         <button
@@ -312,8 +316,8 @@
           data-testid="frame-clear"
           disabled={entries.length === 0}
           onclick={clearLog}
-          title="Clear"
-          aria-label="Clear"
+          title={inspectorText('frames.clear')}
+          aria-label={inspectorText('frames.clear')}
           class="press bg-surface-strong hover:bg-card inline-flex size-9 items-center justify-center rounded-full border disabled:opacity-50"
         >
           <Eraser class="size-4" aria-hidden="true" />
@@ -325,7 +329,7 @@
       <Select.Root type="single" bind:value={settings.level}>
         <Select.Trigger
           data-testid="frame-level-filter"
-          aria-label="Level"
+          aria-label={inspectorText('frames.level')}
           class="bg-surface-strong h-9 w-full rounded-full sm:w-52"
           >{levelLabel(settings.level)}</Select.Trigger
         >
@@ -345,7 +349,7 @@
         spacing={2}
         bind:value={settings.sources}
         class="flex flex-wrap justify-start gap-2"
-        aria-label="Sources"
+        aria-label={inspectorText('frames.sources')}
       >
         {#each TRACE_SOURCES as option (option)}
           <ToggleGroup.Item
@@ -371,7 +375,7 @@
       class="bg-surface-strong text-muted-foreground rounded-2xl border px-4 py-2.5 text-xs"
       data-testid="frame-gaps-off"
     >
-      Dropped events aren’t reported while filtering.
+      {inspectorText('frames.gapsOff')}
     </p>
   {/if}
 
@@ -381,7 +385,7 @@
       onscroll={() => tail.onScroll()}
       {@attach (box) => tail.watch(box)}
       role="log"
-      aria-label="Trace frames"
+      aria-label={inspectorText('frames.log')}
       data-testid="frame-log"
       class="no-scrollbar scroll-fade h-[62dvh] min-h-64 scroll-smooth overflow-x-hidden overflow-y-auto overscroll-contain md:h-[70dvh]"
     >
@@ -391,7 +395,7 @@
           data-testid="no-frames"
         >
           <span class="bg-primary/60 size-2 animate-ping rounded-full" aria-hidden="true"></span>
-          Waiting for events…
+          {inspectorText('frames.waiting')}
         </div>
       {:else}
         <ol class="divide-border/50 divide-y" {@attach (list) => tail.track(list)}>
@@ -479,10 +483,11 @@
                         {#if frame.replayed}
                           <span
                             class="text-muted-foreground/70 inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed px-1 py-px text-[0.65rem] sm:px-1.5"
-                            title="Replayed from the daemon's buffer"
+                            title={inspectorText('frames.replayedTitle')}
                             data-testid="frame-replayed"
                             ><History class="size-3" aria-hidden="true" /><span
-                              class="sr-only sm:not-sr-only">replayed</span
+                              class="sr-only sm:not-sr-only"
+                              >{inspectorText('frames.replayed')}</span
                             ></span
                           >
                         {/if}
@@ -494,7 +499,12 @@
                     >
                     {#if fields.length > 0}
                       <span class="text-muted-foreground text-[0.7rem] group-open:hidden"
-                        >{fields.length} field{fields.length === 1 ? '' : 's'}</span
+                        >{inspectorText(
+                          fields.length === 1 ? 'frames.oneField' : 'frames.manyFields',
+                          {
+                            count: fields.length,
+                          },
+                        )}</span
                       >
                     {/if}
                   </summary>
@@ -525,7 +535,7 @@
         class="press bg-primary text-primary-foreground absolute bottom-4 left-1/2 inline-flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full px-4 text-sm font-medium shadow-[0_8px_24px_-8px_var(--primary)]"
       >
         <ArrowDown class="size-4" aria-hidden="true" />
-        Jump to latest
+        {inspectorText('frames.jump')}
       </button>
     {/if}
   </div>

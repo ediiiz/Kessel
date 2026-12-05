@@ -43,18 +43,20 @@ test('a Home Assistant command updates the UI live and leaves discovery alone', 
   const announced = retainedConfigs(broker);
 
   await page.goto(`/#/devices/${device}`);
-  // A tile shows the current member and carries the one a tap would send.
-  const tile = page.locator(`[data-testid="quick-action-toggle"][title="${HOT_WATER}"]`);
-  await expect(tile.getByTestId('quick-action-value')).toHaveText('Cold water');
-  await expect(tile).toHaveAttribute('data-value', 'HotWater');
+  // A setting rather than a quick action: the feature sheet lists every feature, and its row shows
+  // the current member by name.
+  await page.getByTestId('open-features').click();
+  const sheet = page.getByTestId('feature-sheet');
+  await sheet.getByTestId('feature-search').fill('hot water');
+  const row = sheet.locator(`[data-key="${HOT_WATER}"]`);
+  await expect(row.getByTestId('feature-value')).toHaveText('Cold water');
 
   await broker.subscribe(config.state_topic);
   await broker.subscribe(TICKING_TOPIC);
   const before = broker.messages.length;
   await broker.publish(config.command_topic, 'HotWater');
 
-  await expect(tile.getByTestId('quick-action-value')).toHaveText('Hot water');
-  await expect(tile).toHaveAttribute('data-value', 'ColdWater');
+  await expect(row.getByTestId('feature-value')).toHaveText('Hot water');
   await expect
     .poll(() => broker.on(config.state_topic, before).map((message) => message.payload))
     .toContain('HotWater');

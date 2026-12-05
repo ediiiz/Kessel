@@ -2,6 +2,7 @@
   /**
    * What this appliance can run, as a swipeable row. Read-only: nothing here starts a programme.
    */
+  import { t } from '$lib/i18n.svelte';
   import type { ProgramDescriptor } from '$lib/api-types';
   import { ListOrdered } from '$lib/icons';
   import { enter } from '$lib/motion';
@@ -19,7 +20,7 @@
 {#if programs.length > 0}
   <section class="flex flex-col gap-3" data-testid="program-list" in:enter|global={{ index }}>
     <div class="flex items-baseline gap-2">
-      <h2 class="text-lg font-semibold tracking-tight">Programmes</h2>
+      <h2 class="text-lg font-semibold tracking-tight">{t('programme.list')}</h2>
       <span class="text-muted-foreground text-sm">{programs.length}</span>
     </div>
     <ul
@@ -38,12 +39,6 @@
           </p>
           {#if program.description !== null}
             <p class="text-muted-foreground line-clamp-2 text-xs">{program.description}</p>
-          {/if}
-          {#if program.execution !== null}
-            <span
-              class="text-muted-foreground/80 mt-auto pt-1 font-mono text-[0.65rem]"
-              data-testid="program-execution">{program.execution}</span
-            >
           {/if}
         </li>
       {/each}

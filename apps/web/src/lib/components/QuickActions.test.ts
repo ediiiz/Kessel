@@ -29,8 +29,8 @@ const refuse = (): Promise<WriteOutcome> =>
 function entity(overrides: Partial<EntityDescriptor> = {}): EntityDescriptor {
   return {
     uid: 539,
-    feature_key: 'BSH.Common.Setting.PowerState',
-    feature_path: 'BSH/Common/Setting/PowerState',
+    feature_key: 'BSH.Common.Setting.ChildLock',
+    feature_path: 'BSH/Common/Setting/ChildLock',
     access: 'readWrite',
     writable: true,
     options: ['Off', 'On'],
@@ -38,6 +38,12 @@ function entity(overrides: Partial<EntityDescriptor> = {}): EntityDescriptor {
     // what a write carries; these are the display layer beside it.
     label: 'Power',
     label_source: 'prefix',
+    prominent: true,
+    available: true,
+    min: null,
+    max: null,
+    step: null,
+    unit: null,
     description: null,
     option_labels: {},
     value: 'Off',
@@ -118,6 +124,29 @@ describe('quick_actions_offer_one_control_per_two_state_writable_feature', () =>
   });
 });
 
+describe('quick_actions_show_only_prominent_features', () => {
+  it('leaves out a two-state setting the catalogue files away', () => {
+    const view = mount([
+      entity(),
+      entity({
+        uid: 540,
+        feature_key: 'BSH.Common.Setting.TimeFormat',
+        label: 'Time format',
+        options: ['24Hours', '12Hours'],
+        value: '24Hours',
+        prominent: false,
+        available: true,
+        min: null,
+        max: null,
+        step: null,
+        unit: null,
+      }),
+    ]);
+    expect(view.queryAll('quick-action')).toHaveLength(1);
+    view.destroy();
+  });
+});
+
 describe('quick_actions_on_a_heating_appliance_ask_first', () => {
   it('sends nothing when a tile is tapped, and names the change in the confirmation', () => {
     const write = vi.fn(refuse);
@@ -139,7 +168,7 @@ describe('quick_actions_on_a_heating_appliance_ask_first', () => {
 
     const pending = view.queryPortal('write-pending')?.textContent ?? '';
     expect(pending).toContain('cooktop');
-    expect(pending).toContain('BSH.Common.Setting.PowerState');
+    expect(pending).toContain('BSH.Common.Setting.ChildLock');
     expect(pending).toContain('IndicationOff');
     view.destroy();
   });
@@ -157,7 +186,7 @@ describe('quick_actions_on_a_heating_appliance_ask_first', () => {
     });
     expect(write).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledWith('cooktop', {
-      feature_key: 'BSH.Common.Setting.PowerState',
+      feature_key: 'BSH.Common.Setting.ChildLock',
       value: 'On',
     });
     view.destroy();
@@ -188,7 +217,7 @@ describe('quick_actions_apply_at_once_on_an_appliance_without_heat', () => {
     expect(view.queryPortal('write-confirm')).toBeNull();
     expect(write).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledWith('dishwasher', {
-      feature_key: 'BSH.Common.Setting.PowerState',
+      feature_key: 'BSH.Common.Setting.ChildLock',
       value: 'On',
     });
     await vi.waitFor(() => {

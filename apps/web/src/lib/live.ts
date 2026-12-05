@@ -63,12 +63,16 @@ export type LiveEvent =
 /**
  * Why a page is being asked to refetch.
  *
- * `'connection'` is an appliance transition, `'gap'` is this browser having been lapped, and
+ * `'connection'` is an appliance transition, `'description'` an appliance revising which options it
+ * offers now, `'gap'` is this browser having been lapped, and
  * `'reconnect'` is the shared stream having been reopened under it — see [`subscribeFrames`], which
  * retunes the wire when the inspector arrives or leaves. No consumer branches on this; it exists so
  * the reason in a trace is the true one.
  */
-export type Resync = 'connection' | 'gap' | 'reconnect';
+export type Resync = 'connection' | 'description' | 'gap' | 'reconnect';
+
+/** The field the daemon marks "an appliance revised its own description" with. */
+const REDESCRIBED_FIELD = 'redescribed';
 
 /**
  * Interprets one frame. Pure, so the interesting cases are testable without a stream.
@@ -82,6 +86,11 @@ export function interpret(frame: TraceFrame): LiveEvent | null {
     // A replayed transition is history, not news: refetching for it would re-load data the page's
     // own `load()` has just fetched.
     return frame.replayed ? null : { live: 'resync', because: 'connection' };
+  }
+  if (frame.kind === 'log' && frame.fields[REDESCRIBED_FIELD] === 'true') {
+    // Which options a programme offers changed (a washer-dryer switched to drying, say). Not a
+    // value, so the page refetches to learn the new access and availability.
+    return frame.replayed ? null : { live: 'resync', because: 'description' };
   }
   if (frame.kind !== 'value') {
     return null;

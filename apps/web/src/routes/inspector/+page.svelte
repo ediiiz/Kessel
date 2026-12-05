@@ -7,6 +7,8 @@
    * can only arrive inside a frame's `fields`, and the daemon classifies an event as a frame by the
    * presence of a `direction` field.
    */
+  import { APP_NAME } from '$lib/index.js';
+  import { t } from '$lib/i18n.svelte';
   import type { TraceFrame } from '$lib/api-types';
   import FrameInspector from '$lib/components/FrameInspector.svelte';
   import { subscribeFrames } from '$lib/live-shell';
@@ -26,12 +28,12 @@
 </script>
 
 <svelte:head>
-  <title>Frame inspector — Kessel</title>
+  <title>{t('frames.pageTitle', { app: APP_NAME })}</title>
 </svelte:head>
 
 <div class="flex flex-col gap-5">
   <header class="pt-2" in:enter|global={{ index: 0 }}>
-    <h1 class="text-[2.2rem] leading-tight font-semibold tracking-tight">Frames</h1>
+    <h1 class="text-[2.2rem] leading-tight font-semibold tracking-tight">{t('frames.title')}</h1>
   </header>
 
   <FrameInspector {subscribe} />

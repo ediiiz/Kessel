@@ -18,6 +18,7 @@
  * bound, and silence over it reads as a dropped write, which invites a second send. The in-flight
  * toast is replaced by the verdict rather than stacked, since two toasts read as two writes.
  */
+import { t } from './i18n.svelte';
 import { toast } from 'svelte-sonner';
 import type { WriteOutcome } from '$lib/api-types';
 
@@ -96,22 +97,22 @@ export class WriteGate {
     const description = describeWrite(proposed);
     // `toast.loading` does not expire on its own, so it can stand for an unbounded wait; it is
     // dismissed below on every path out.
-    const sending = toast.loading(description, { description: 'Sending to the appliance…' });
+    const sending = toast.loading(description, { description: t('write.sending') });
     try {
       const outcome = await write(slug, {
         feature_key: proposed.featureKey,
         value: proposed.value,
       });
       if (outcome.outcome === 'accepted') {
-        toast.success(description, { description: 'Applied.' });
+        toast.success(description, { description: t('write.applied') });
       } else {
         // The daemon's prose, verbatim. Not summarised, not softened.
-        toast.error(`Not applied: ${description}`, { description: outcome.reason });
+        toast.error(t('write.notApplied', { what: description }), { description: outcome.reason });
       }
     } catch (error) {
       // No retry, here or anywhere: a failed write is reported and left alone.
-      toast.error(`Not sent: ${description}`, {
-        description: error instanceof Error ? error.message : 'The write could not be sent.',
+      toast.error(t('write.notSent', { what: description }), {
+        description: error instanceof Error ? error.message : t('write.couldNotSend'),
       });
     } finally {
       // Replaced, not stacked, so it does not read as two writes. In `finally` so no path leaves it

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n.svelte';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import { link } from '$lib/links';
@@ -19,9 +20,27 @@
   const pane = $state<{ element: HTMLElement | null }>({ element: null });
 
   const DESTINATIONS = [
-    { id: ROUTES.home, label: 'Home', icon: House },
-    { id: ROUTES.inspector, label: 'Frames', icon: Activity },
-    { id: ROUTES.config, label: 'Settings', icon: Settings },
+    {
+      id: ROUTES.home,
+      get label() {
+        return t('nav.home');
+      },
+      icon: House,
+    },
+    {
+      id: ROUTES.inspector,
+      get label() {
+        return t('nav.frames');
+      },
+      icon: Activity,
+    },
+    {
+      id: ROUTES.config,
+      get label() {
+        return t('nav.settings');
+      },
+      icon: Settings,
+    },
   ] as const;
 
   function isActive(id: string): boolean {
@@ -40,15 +59,32 @@
 
   const THEME_ICONS = { light: Sun, dark: Moon, system: Monitor };
   const THEME_CHOICES: readonly { readonly id: ThemeChoice; readonly label: string }[] = [
-    { id: 'light', label: 'Light' },
-    { id: 'dark', label: 'Dark' },
-    { id: 'system', label: 'System' },
+    {
+      id: 'light',
+      get label() {
+        return t('theme.light');
+      },
+    },
+    {
+      id: 'dark',
+      get label() {
+        return t('theme.dark');
+      },
+    },
+    {
+      id: 'system',
+      get label() {
+        return t('theme.system');
+      },
+    },
   ];
   const ThemeIcon = $derived(THEME_ICONS[theme.choice]);
   const themeTitle = $derived(
     theme.choice === 'system'
-      ? `Theme: following the system (${theme.systemDark ? 'dark' : 'light'})`
-      : `Theme: ${theme.choice}`,
+      ? t('theme.followingSystem', {
+          mode: theme.systemDark ? t('theme.dark') : t('theme.light'),
+        })
+      : t('theme.fixed', { mode: t(`theme.${theme.choice}`) }),
   );
 
   $effect(() => {
@@ -236,7 +272,7 @@
 
     <nav
       class="glass fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-3 rounded-full border p-1.5 md:hidden"
-      aria-label="Primary"
+      aria-label={t('nav.primary')}
     >
       {#each DESTINATIONS as destination (destination.id)}
         {@const active = isActive(destination.id)}

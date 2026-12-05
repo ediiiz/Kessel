@@ -198,6 +198,21 @@ impl DeviceEntry {
             .collect()
     }
 
+    /// The programme the appliance has selected now, from the shadow's `Root.SelectedProgram`.
+    fn selected_program(&self, shadow: Option<&Mutex<Shadow>>) -> Option<&hc_profile::Program> {
+        let selector = self
+            .model
+            .entities()
+            .values()
+            .find(|entity| matches!(entity.kind, hc_profile::EntityKind::SelectedProgram))?;
+        let uid = shadow?
+            .lock()
+            .get(u64::from(selector.uid))?
+            .value()
+            .as_u64()?;
+        self.model.program(u16::try_from(uid).ok()?)
+    }
+
     #[must_use]
     /// One descriptor per mapped feature, in uid order, each carrying its current value if `shadow`
     /// has one.
@@ -206,11 +221,20 @@ impl DeviceEntry {
     pub fn entity_descriptors(&self, shadow: Option<&Mutex<Shadow>>) -> Vec<EntityDescriptor> {
         let identity = self.profile.identity();
         let names = labels::embedded().for_device(&identity.brand, &identity.vib);
+        let naming = crate::mqtt::CatalogueNames::for_device(&identity.brand, &identity.vib);
+        let selected = self.selected_program(shadow);
         self.mapping
             .entries()
             .iter()
             .map(|entry| {
-                let entity = self.model.entity(entry.uid);
+                // The appliance's live word on access and availability wins over its archive's.
+                let has_value =
+                    shadow.is_some_and(|shadow| shadow.lock().get(u64::from(entry.uid)).is_some());
+                let entity = self
+                    .model
+                    .entity(entry.uid)
+                    .map(|entity| self.live.overlay(entity))
+                    .map(|entity| programme_access(entity, selected, has_value));
                 // A keyless entity has nothing to look a name up by, so it falls back to its uid
                 // path (`hc_core::mapping::relative_key`) rather than a blank.
                 let label = entry.key.as_deref().map_or_else(
@@ -237,6 +261,7 @@ impl DeviceEntry {
                         .or(entry.command_topic.as_deref())
                         .map(strip_suffix_segment),
                     access: entity
+                        .as_deref()
                         .and_then(|entity| entity.access.as_ref())
                         .map(access_label),
                     writable: entry.command_topic.is_some(),
@@ -253,9 +278,62 @@ impl DeviceEntry {
                     label_source: LabelOrigin::from(label.source),
                     description: label.description,
                     option_labels,
+                    min: numeric_bound(entity.as_deref(), |range| range.min),
+                    max: numeric_bound(entity.as_deref(), |range| range.max),
+                    step: numeric_bound(entity.as_deref(), |range| range.step),
+                    unit: entry.unit.map(str::to_owned),
+                    available: entity
+                        .as_deref()
+                        .and_then(|entity| entity.available)
+                        .unwrap_or(true),
+                    prominent: {
+                        let presented = hc_core::presentation::present(entry, &naming);
+                        presented.enabled_by_default && presented.entity_category.is_none()
+                    },
                 }
             })
             .collect()
+    }
+}
+
+/// One of a numeric entity's bounds, or `None` for anything else.
+/// A washer reports its spin speed available, with a value, yet `access="none"` device-wide, while
+/// every programme that spins declares it `readWrite` and the Home Connect app lets it be changed.
+/// Such an option takes the selected programme's access. Only then: an option the appliance calls
+/// unavailable, or that carries no value, belongs to another programme or mode and stays as it is.
+fn programme_access<'e>(
+    entity: std::borrow::Cow<'e, hc_profile::Entity>,
+    selected: Option<&hc_profile::Program>,
+    has_value: bool,
+) -> std::borrow::Cow<'e, hc_profile::Entity> {
+    let writable =
+        |access: Option<&hc_profile::Access>| access.is_some_and(hc_profile::Access::is_writable);
+    if !has_value || entity.available != Some(true) || writable(entity.access.as_ref()) {
+        return entity;
+    }
+    let declared = selected.and_then(|program| {
+        program
+            .options
+            .iter()
+            .find(|option| option.ref_uid == entity.uid)
+    });
+    match declared {
+        Some(option) if writable(option.access.as_ref()) => {
+            let mut patched = entity.into_owned();
+            patched.access.clone_from(&option.access);
+            std::borrow::Cow::Owned(patched)
+        }
+        _ => entity,
+    }
+}
+
+fn numeric_bound(
+    entity: Option<&hc_profile::Entity>,
+    bound: impl Fn(&hc_profile::NumericRange) -> Option<i64>,
+) -> Option<i64> {
+    match &entity?.value_type {
+        hc_profile::ValueType::Numeric(range) => bound(range),
+        _ => None,
     }
 }
 

@@ -1,4 +1,7 @@
 /** Grouping for the feature browser. */
+import { t } from './i18n.svelte';
+import type { MessageKey } from './i18n/en';
+
 /** The sections the feature browser groups by, in the order it shows them. */
 export const FEATURE_SECTIONS = [
   'Settings',
@@ -11,6 +14,21 @@ export const FEATURE_SECTIONS = [
 ] as const;
 
 export type FeatureSection = (typeof FEATURE_SECTIONS)[number];
+
+const SECTION_KEYS: Readonly<Record<FeatureSection, MessageKey>> = {
+  Settings: 'section.settings',
+  Options: 'section.options',
+  Status: 'section.status',
+  Programmes: 'section.programmes',
+  Commands: 'section.commands',
+  Events: 'section.events',
+  Other: 'section.other',
+};
+
+/** The section's heading in the viewer's language; the section itself stays an identifier. */
+export function sectionLabel(section: FeatureSection): string {
+  return t(SECTION_KEYS[section]);
+}
 
 const SECTION_SEGMENTS: Readonly<Record<string, FeatureSection>> = {
   Setting: 'Settings',
@@ -114,4 +132,12 @@ export function namesakeHints(
     });
   }
   return hints;
+}
+
+/** The feature browser's own words, for the browser component (`features.*` keys only). */
+export function browserText(
+  key: Extract<MessageKey, `features.${string}`>,
+  params?: Record<string, string | number>,
+): string {
+  return t(key, params);
 }

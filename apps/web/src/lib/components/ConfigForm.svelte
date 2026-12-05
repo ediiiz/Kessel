@@ -17,6 +17,8 @@
    *    client-side "fix" is how a working address becomes a broken one.
    * 3. It says a restart is required, because nothing here is applied live.
    */
+  import { APP_NAME } from '$lib/index.js';
+  import { t } from '$lib/i18n.svelte';
   import * as Popover from '$lib/components/ui/popover';
   import * as Select from '$lib/components/ui/select';
   import { Switch } from '$lib/components/ui/switch';
@@ -126,18 +128,20 @@
   const brokerNote = $derived.by(() => {
     const live = current.mqtt;
     const where =
-      live.host === null ? '' : ` at ${live.host}${live.port === null ? '' : `:${live.port}`}`;
+      live.host === null
+        ? ''
+        : t('settings.brokerAt', {
+            host: `${live.host}${live.port === null ? '' : `:${live.port}`}`,
+          });
     switch (live.source) {
       case 'supervisor':
-        return `Home Assistant's broker${where}, found automatically.`;
+        return t('settings.brokerSupervisor', { where });
       case 'environment':
-        return `Broker${where}, set by the container environment.`;
+        return t('settings.brokerEnvironment', { where });
       case 'stored':
-        return `Broker${where}.`;
+        return t('settings.brokerStored', { where });
       default:
-        return live.autodiscovery
-          ? 'No broker. Install the Mosquitto add-on, or enter a host.'
-          : 'No broker. Enter a host, or turn on the add-on’s mqtt_autodiscovery option.';
+        return live.autodiscovery ? t('settings.noBrokerAuto') : t('settings.noBrokerManual');
     }
   });
 
@@ -155,8 +159,8 @@
   }}
 >
   <fieldset class="bg-card flex flex-col gap-3 rounded-xl border p-4">
-    <legend class="sr-only">MQTT broker</legend>
-    <h2 class="text-sm font-semibold tracking-tight">MQTT broker</h2>
+    <legend class="sr-only">{t('settings.mqttBroker')}</legend>
+    <h2 class="text-sm font-semibold tracking-tight">{t('settings.mqttBroker')}</h2>
 
     <p
       class="text-muted-foreground flex items-start gap-2 rounded-lg border border-dashed p-2.5 text-xs"
@@ -168,7 +172,7 @@
 
     <div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
       <label class="flex flex-col gap-1">
-        <span class={LABEL}>Host or IP</span>
+        <span class={LABEL}>{t('settings.host')}</span>
         <input
           data-testid="config-host"
           name="mqtt_host"
@@ -180,7 +184,7 @@
         />
       </label>
       <label class="flex flex-col gap-1">
-        <span class={LABEL}>Port</span>
+        <span class={LABEL}>{t('settings.port')}</span>
         <input
           data-testid="config-port"
           name="mqtt_port"
@@ -194,7 +198,7 @@
 
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="flex flex-col gap-1">
-        <span class={LABEL}>Username</span>
+        <span class={LABEL}>{t('settings.username')}</span>
         <input
           data-testid="config-username"
           name="mqtt_username"
@@ -205,13 +209,13 @@
         />
       </label>
       <label class="flex flex-col gap-1">
-        <span class={LABEL}>Password</span>
+        <span class={LABEL}>{t('settings.password')}</span>
         <input
           data-testid="config-password"
           name="mqtt_password"
           type="password"
           autocomplete="new-password"
-          placeholder={current.mqtt_password_set ? 'Unchanged' : ''}
+          placeholder={current.mqtt_password_set ? t('settings.unchanged') : ''}
           class={FIELD}
         />
       </label>
@@ -219,7 +223,7 @@
 
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="flex flex-col gap-1">
-        <span class={LABEL}>Topic root</span>
+        <span class={LABEL}>{t('settings.topicRoot')}</span>
         <input
           data-testid="config-base"
           name="mqtt_base"
@@ -232,7 +236,7 @@
       </label>
       <!-- `name` is what makes bits-ui emit the hidden input the `FormData` read path needs. -->
       <div class="flex flex-col gap-1">
-        <span class={LABEL} id="config-discovery-label">Discovery</span>
+        <span class={LABEL} id="config-discovery-label">{t('settings.discovery')}</span>
         <Select.Root type="single" name="mqtt_discovery" bind:value={discovery}>
           <Select.Trigger
             data-testid="config-discovery"
@@ -252,8 +256,8 @@
   </fieldset>
 
   <fieldset class="bg-card flex flex-col gap-3 rounded-xl border p-4">
-    <legend class="sr-only">Access</legend>
-    <h2 class="text-sm font-semibold tracking-tight">Access</h2>
+    <legend class="sr-only">{t('settings.access')}</legend>
+    <h2 class="text-sm font-semibold tracking-tight">{t('settings.access')}</h2>
     <!--
       `name` makes bits-ui emit a hidden input, so the `FormData` read path above
       (`data.get('require_auth') !== null`) still covers this field.
@@ -274,35 +278,35 @@
         name="require_auth"
         checked={current.require_auth}
       />
-      <label for="config-require-auth" class="text-sm font-medium">Require sign-in for writes</label
+      <label for="config-require-auth" class="text-sm font-medium"
+        >{t('settings.requireAuth')}</label
       >
       <Popover.Root>
         <Popover.Trigger
           data-testid="config-require-auth-help"
-          aria-label="What requiring sign-in does"
+          aria-label={t('settings.requireAuthHelp')}
           class="press text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-full focus-visible:ring-[3px] focus-visible:outline-none"
         >
           <CircleHelp class="size-4" aria-hidden="true" />
         </Popover.Trigger>
         <Popover.Content align="start" class="max-w-xs text-xs leading-relaxed">
-          For when something other than Home Assistant can reach Kessel. Writes then need the API
-          token Kessel writes to a file on the host.
+          {t('settings.requireAuthExplained', { app: APP_NAME })}
         </Popover.Content>
       </Popover.Root>
     </div>
   </fieldset>
 
   <fieldset class="bg-card flex flex-col gap-3 rounded-xl border p-4">
-    <legend class="sr-only">Server</legend>
-    <h2 class="text-sm font-semibold tracking-tight">Server</h2>
+    <legend class="sr-only">{t('settings.server')}</legend>
+    <h2 class="text-sm font-semibold tracking-tight">{t('settings.server')}</h2>
     <RestartControl {restart} {health} />
   </fieldset>
 
   <fieldset class="bg-card flex flex-col gap-3 rounded-xl border p-4">
-    <legend class="sr-only">Logging</legend>
-    <h2 class="text-sm font-semibold tracking-tight">Logging</h2>
+    <legend class="sr-only">{t('settings.logging')}</legend>
+    <h2 class="text-sm font-semibold tracking-tight">{t('settings.logging')}</h2>
     <div class="flex max-w-xs flex-col gap-1">
-      <span class={LABEL} id="config-log-level-label">Log level</span>
+      <span class={LABEL} id="config-log-level-label">{t('settings.logLevel')}</span>
       <Select.Root type="single" name="log_level" bind:value={logLevel}>
         <Select.Trigger
           data-testid="config-log-level"
@@ -327,7 +331,7 @@
       disabled={saving}
       class="press bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium disabled:opacity-50"
     >
-      {saving ? 'Saving…' : 'Save settings'}
+      {saving ? t('settings.saving') : t('settings.save')}
     </button>
     {#if current.mqtt_password_set}
       <button
@@ -340,7 +344,7 @@
         }}
         class="press text-destructive hover:bg-destructive/10 inline-flex h-9 items-center rounded-lg border px-3 text-sm font-medium disabled:opacity-50"
       >
-        Clear the stored password
+        {t('settings.clearPassword')}
       </button>
     {/if}
   </div>
@@ -352,11 +356,11 @@
     >
       <p class="flex items-start gap-2">
         <CircleCheck class="text-success mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>Saved. Restart to apply.</span>
+        <span>{t('settings.saved')}</span>
       </p>
       <!-- The button beside the message that says it is needed. The Server section below keeps its
            own, because a restart is also worth having when nothing was just saved. -->
-      <RestartControl {restart} {health} label="Restart now" />
+      <RestartControl {restart} {health} label={t('settings.restartNow')} />
     </div>
   {/if}
   {#if failure}
@@ -376,7 +380,7 @@
     >
       <Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
       <span>
-        Overridden by the container:
+        {t('settings.overridden')}
         <span class="font-mono">{current.overridden_by_env.join(', ')}</span>
       </span>
     </p>

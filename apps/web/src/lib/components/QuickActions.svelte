@@ -8,6 +8,7 @@
    * or a cooktop it asks first. The pressed state always follows the value the appliance last
    * reported, so a refused write leaves the control where the appliance actually is.
    */
+  import { t } from '$lib/i18n.svelte';
   import { Lightbulb, Lock, Power, Timer, ToggleRight, VolumeX, Zap } from '$lib/icons';
   import type { EntityDescriptor } from '$lib/api-types';
   import { isHeating, optionLabel } from '$lib/appliance';
@@ -48,10 +49,22 @@
     }
   }
 
-  /** Writable, two declared members, and a key to send. A feature with no key cannot be written. */
+  /** Switched on their own cards: power on "Appliance", what an i-DOS container holds on "i-DOS". */
+  const HANDLED_ELSEWHERE = /\.Setting\.(PowerState|IDos\dContent)$/u;
+
+  /**
+   * Writable, two declared members, and a key to send. A feature with no key cannot be written.
+   * Only prominent ones: the controls Home Assistant puts up front, not every two-state setting the
+   * appliance happens to declare (a clock format, a fill-level threshold).
+   */
   const tiles = $derived(
     entities.filter(
-      (entity) => entity.writable && entity.options.length === 2 && entity.feature_key !== null,
+      (entity) =>
+        entity.prominent &&
+        entity.writable &&
+        entity.options.length === 2 &&
+        entity.feature_key !== null &&
+        !HANDLED_ELSEWHERE.test(entity.feature_key),
     ),
   );
 
@@ -85,7 +98,7 @@
   <section class="flex flex-col gap-3" data-testid="quick-actions" in:enter|global={{ index }}>
     <div class="flex items-center gap-2">
       <Zap class="text-primary size-4 shrink-0" aria-hidden="true" />
-      <h2 class="text-lg font-semibold tracking-tight">Quick actions</h2>
+      <h2 class="text-lg font-semibold tracking-tight">{t('quick.title')}</h2>
     </div>
 
     <ul class="grid grid-cols-2 gap-3 lg:grid-cols-3">

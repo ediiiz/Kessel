@@ -67,6 +67,23 @@ function retained(frame: TraceFrame): TraceFrame {
 }
 
 describe('interpret_maps_a_frame_to_what_a_page_should_do', () => {
+  it('reads a revised description as a resync, and its replay as history', () => {
+    const frame: TraceFrame = {
+      seq: 9,
+      timestamp_ms: 1_700_000_000_000,
+      kind: 'log',
+      level: 'info',
+      target: 'server::live_transport',
+      source: 'daemon',
+      message: 'the appliance revised its own description; re-announcing',
+      fields: { device: '"Waschtrockner"', redescribed: 'true' },
+      replayed: false,
+    };
+    expect(interpret(frame)).toStrictEqual({ live: 'resync', because: 'description' });
+    expect(interpret(retained(frame))).toBeNull();
+    expect(interpret({ ...frame, fields: { device: 'x' } })).toBeNull();
+  });
+
   it('reads a value event as an addressed update, with the daemon-rendered value verbatim', () => {
     // "Relative" is an enum member NAME, already rendered to match `EntityDescriptor.options`.
     expect(interpret(valueFrame(7, 'dishwasher', 41, 'Relative'))).toStrictEqual({

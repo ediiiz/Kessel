@@ -4,6 +4,7 @@
    * changed, the control that changes it. An enumeration gets its members as chips; anything else a
    * value field. Either way the row only proposes: the browser's confirmation is what sends.
    */
+  import { t } from '$lib/i18n.svelte';
   import { slide } from 'svelte/transition';
   import type { EntityDescriptor, ProgramDescriptor } from '$lib/api-types';
   import { optionLabel } from '$lib/appliance';
@@ -90,7 +91,7 @@
       <span class="flex min-w-0 items-center gap-1.5">
         <span class="truncate text-sm font-medium" data-testid="feature-label">{entity.label}</span>
         {#if editable}
-          <Pencil class="text-primary size-3 shrink-0" aria-label="Can be changed" />
+          <Pencil class="text-primary size-3 shrink-0" aria-label={t('features.canChange')} />
         {/if}
       </span>
       {#if hint !== null}
@@ -154,8 +155,10 @@
             type="text"
             autocomplete="off"
             spellcheck="false"
-            aria-label="New value for {entity.label}"
-            placeholder={blankValue(entity.value) === '—' ? 'Value' : blankValue(entity.value)}
+            aria-label={t('features.newValue', { name: entity.label })}
+            placeholder={blankValue(entity.value) === '—'
+              ? t('features.value')
+              : blankValue(entity.value)}
             value={row.draft}
             oninput={editDraft}
             class="border-input bg-background/70 focus-visible:border-ring focus-visible:ring-ring/50 h-10 min-w-0 flex-1 rounded-xl border px-3 font-mono text-sm focus-visible:ring-[3px] focus-visible:outline-none"
@@ -167,7 +170,7 @@
             disabled={busy || row.draft.trim() === ''}
             data-testid="feature-set"
           >
-            Set
+            {t('features.set')}
           </button>
         </form>
       {:else}
@@ -176,20 +179,20 @@
           data-testid="feature-readonly"
         >
           <Lock class="size-3" aria-hidden="true" />
-          Read only
+          {t('features.readOnly')}
         </p>
       {/if}
 
       <dl
         class="text-muted-foreground grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-[0.7rem]"
       >
-        <dt>Key</dt>
+        <dt>{t('features.key')}</dt>
         <dd class="text-foreground/80 font-mono break-all" data-testid="feature-key">
-          {key ?? '(unnamed)'}
+          {key ?? t('common.unnamed')}
         </dd>
-        <dt>Raw value</dt>
+        <dt>{t('features.rawValue')}</dt>
         <dd class="font-mono break-all">{blankValue(entity.value)}</dd>
-        <dt>Access</dt>
+        <dt>{t('features.access')}</dt>
         <dd class="font-mono">{entity.access ?? '—'} · uid {entity.uid}</dd>
       </dl>
     </div>

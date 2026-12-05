@@ -24,6 +24,8 @@
  */
 
 /** A tone, resolved to Tailwind classes by the components. Not a colour — a meaning. */
+import { t } from './i18n.svelte';
+import type { MessageKey } from './i18n/en';
 import { spellMember } from './features';
 
 export type Tone = 'live' | 'working' | 'idle' | 'bad';
@@ -36,28 +38,32 @@ export interface ConnectionLook {
   readonly tone: Tone;
 }
 
-const CONNECTION: Record<string, ConnectionLook> = {
+const CONNECTION: Record<string, Omit<ConnectionLook, 'hint'> & { readonly hint: MessageKey }> = {
   connected: {
     state: 'connected',
-    hint: 'Live — the appliance is reporting',
+    hint: 'connection.connectedHint',
     tone: 'live',
   },
   handshake: {
     state: 'handshake',
-    hint: 'Completing the handshake',
+    hint: 'connection.handshakeHint',
     tone: 'working',
   },
   connecting: {
     state: 'connecting',
-    hint: 'Opening the socket',
+    hint: 'connection.connectingHint',
     tone: 'working',
   },
   reconnecting: {
     state: 'reconnecting',
-    hint: 'The link dropped; retrying',
+    hint: 'connection.reconnectingHint',
     tone: 'bad',
   },
-  offline: { state: 'offline', hint: 'Not connected', tone: 'idle' },
+  offline: {
+    state: 'offline',
+    hint: 'connection.offlineHint',
+    tone: 'idle',
+  },
 };
 
 /**
@@ -68,7 +74,10 @@ const CONNECTION: Record<string, ConnectionLook> = {
  * state is not the same thing as a failure.
  */
 export function connectionLook(state: string): ConnectionLook {
-  return CONNECTION[state] ?? { state, hint: state, tone: 'idle' };
+  const known = CONNECTION[state];
+  return known === undefined
+    ? { state, hint: state, tone: 'idle' }
+    : { ...known, hint: t(known.hint) };
 }
 
 /**
@@ -94,27 +103,30 @@ export function connectionDetail(state: string, lastFailure: string | null): str
  * `fridgefreezer` is one word on the wire and two in English, which is the only reason this map is
  * not just a capitalisation. An unknown role is capitalised and returned.
  */
-const ROLE_LABELS: Record<string, string> = {
-  cooktop: 'Hob',
-  hob: 'Hob',
-  oven: 'Oven',
-  dishwasher: 'Dishwasher',
-  fridgefreezer: 'Fridge freezer',
-  refrigerator: 'Fridge',
-  freezer: 'Freezer',
-  washer: 'Washing machine',
-  washingmachine: 'Washing machine',
-  dryer: 'Tumble dryer',
-  coffeemaker: 'Coffee machine',
-  coffeemachine: 'Coffee machine',
-  hood: 'Extractor hood',
-  warmingdrawer: 'Warming drawer',
-  winecooler: 'Wine cooler',
-  dishwarmer: 'Dish warmer',
+const ROLE_KEYS: Record<string, MessageKey> = {
+  cooktop: 'role.hob',
+  hob: 'role.hob',
+  oven: 'role.oven',
+  dishwasher: 'role.dishwasher',
+  fridgefreezer: 'role.fridgefreezer',
+  refrigerator: 'role.refrigerator',
+  fridge: 'role.refrigerator',
+  freezer: 'role.freezer',
+  washer: 'role.washer',
+  washingmachine: 'role.washer',
+  dryer: 'role.dryer',
+  washerdryer: 'role.washerdryer',
+  coffeemaker: 'role.coffeemaker',
+  coffeemachine: 'role.coffeemaker',
+  hood: 'role.hood',
+  warmingdrawer: 'role.warmingdrawer',
+  winecooler: 'role.winecooler',
+  dishwarmer: 'role.dishwarmer',
 };
 
 export function roleLabel(role: string): string {
-  return ROLE_LABELS[role.toLowerCase()] ?? role.charAt(0).toUpperCase() + role.slice(1);
+  const key = ROLE_KEYS[role.toLowerCase()];
+  return key === undefined ? role.charAt(0).toUpperCase() + role.slice(1) : t(key);
 }
 
 /**
@@ -138,11 +150,20 @@ export function isHeating(role: string): boolean {
   return HEATING_ROLES.has(role.toLowerCase());
 }
 
+/** Appliances whose power is not switched from here: one stray tap would spoil the food. */
+const KEEPS_RUNNING = new Set(['fridge', 'fridgefreezer', 'refrigerator', 'freezer', 'winecooler']);
+
+/** Whether the power card is offered for this role. */
+export function offersPower(role: string): boolean {
+  return !KEEPS_RUNNING.has(role.toLowerCase());
+}
+
 /** The hue (OKLCH degrees) a role's artwork and glow are tinted with. */
 const ROLE_HUES: Record<string, number> = {
   dishwasher: 232,
   fridgefreezer: 205,
   refrigerator: 205,
+  fridge: 205,
   freezer: 220,
   winecooler: 350,
   oven: 50,
@@ -150,6 +171,7 @@ const ROLE_HUES: Record<string, number> = {
   hob: 32,
   washer: 265,
   washingmachine: 265,
+  washerdryer: 265,
   dryer: 295,
   coffeemaker: 60,
   coffeemachine: 60,
@@ -174,22 +196,23 @@ export function roleHue(role: string): number {
  */
 export const OVERVIEW_KEYS: readonly {
   readonly suffix: string;
-  readonly label: string;
+  /** The tile's heading, as a catalogue key. */
+  readonly label: MessageKey;
   /** Shown instead of the value when it is `0`, where zero means the feature is not in use. */
-  readonly zero?: string;
+  readonly zero?: MessageKey;
 }[] = [
-  { suffix: 'Setting.PowerState', label: 'Power' },
-  { suffix: 'Status.OperationState', label: 'Operation' },
-  { suffix: 'Root.ActiveProgram', label: 'Active programme' },
-  { suffix: 'Root.SelectedProgram', label: 'Selected programme' },
-  { suffix: 'Option.ProgramProgress', label: 'Progress' },
-  { suffix: 'Option.RemainingProgramTime', label: 'Time remaining' },
-  { suffix: 'Option.StartInRelative', label: 'Delayed start', zero: 'Off' },
-  { suffix: 'Status.DoorState', label: 'Door' },
-  { suffix: 'Status.RemoteControlStartAllowed', label: 'Remote start' },
-  { suffix: 'Status.RemoteControlActive', label: 'Remote control' },
-  { suffix: 'Status.LocalControlActive', label: 'Local control' },
-  { suffix: 'Setting.TemperatureUnit', label: 'Temperature unit' },
+  { suffix: 'Setting.PowerState', label: 'overview.power' },
+  { suffix: 'Status.OperationState', label: 'overview.operation' },
+  { suffix: 'Root.ActiveProgram', label: 'overview.activeProgramme' },
+  { suffix: 'Root.SelectedProgram', label: 'overview.selectedProgramme' },
+  { suffix: 'Option.ProgramProgress', label: 'overview.progress' },
+  { suffix: 'Option.RemainingProgramTime', label: 'overview.timeRemaining' },
+  { suffix: 'Option.StartInRelative', label: 'overview.delayedStart', zero: 'common.off' },
+  { suffix: 'Status.DoorState', label: 'overview.door' },
+  { suffix: 'Status.RemoteControlStartAllowed', label: 'overview.remoteStart' },
+  { suffix: 'Status.RemoteControlActive', label: 'overview.remoteControl' },
+  { suffix: 'Status.LocalControlActive', label: 'overview.localControl' },
+  { suffix: 'Setting.TemperatureUnit', label: 'overview.temperatureUnit' },
 ];
 
 /**
@@ -202,7 +225,7 @@ export const OVERVIEW_KEYS: readonly {
  */
 export function labelForFeatureKey(featureKey: string | null): string {
   if (featureKey === null) {
-    return '(unnamed)';
+    return t('common.unnamed');
   }
   const segments = featureKey.split('.');
   return segments.length <= 2 ? featureKey : segments.slice(-2).join('.');

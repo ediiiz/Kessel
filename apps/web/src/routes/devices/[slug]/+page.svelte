@@ -1,5 +1,11 @@
 <script lang="ts" module>
-  import type { DeviceSummary, EntityDescriptor, ProgramDescriptor } from '$lib/api-types';
+  import type {
+    DeviceSummary,
+    EntityDescriptor,
+    ProgramDescriptor,
+    WriteOutcome,
+    WriteRequest,
+  } from '$lib/api-types';
 
   /** The last load of each appliance, so returning to one paints at once and refreshes after. */
   const visited = new Map<
@@ -17,11 +23,11 @@
    * feature in a sheet. Write controls exist only for an appliance that declares a writable feature;
    * on a heating appliance every write is confirmed first.
    */
+  import { t } from '$lib/i18n.svelte';
   import { page } from '$app/state';
   import * as Alert from '$lib/components/ui/alert';
   import { Skeleton } from '$lib/components/ui/skeleton';
   import { ChevronRight, DoorOpen, Flame, SlidersHorizontal, TriangleAlert } from '$lib/icons';
-  import type { WriteOutcome, WriteRequest } from '$lib/api-types';
   import { createApiClient } from '$lib/api';
   import { debounce, RESYNC_DEBOUNCE_MS, subscribeLive } from '$lib/live-shell';
   import DeviceHeader from '$lib/components/DeviceHeader.svelte';
@@ -29,11 +35,11 @@
   import FeatureSheet from '$lib/components/FeatureSheet.svelte';
   import ProgramList from '$lib/components/ProgramList.svelte';
   import ProgrammeCard from '$lib/components/ProgrammeCard.svelte';
-  import { programmeWriter } from '$lib/programme';
-  import QuickActions from '$lib/components/QuickActions.svelte';
+  import { offeredProgrammes, programmeWriter } from '$lib/programme';
+  import ApplianceControls from '$lib/components/ApplianceControls.svelte';
   import SessionControl from '$lib/components/SessionControl.svelte';
   import { APP_NAME } from '$lib/index.js';
-  import { isHeating, roleHue } from '$lib/appliance';
+  import { isHeating, offersPower, roleHue } from '$lib/appliance';
   import { enter, leave } from '$lib/motion';
   import { session, refresh } from '$lib/session.svelte';
   import { getToken } from '$lib/token';
@@ -61,6 +67,9 @@
     'Option.ProgramProgress',
     'Option.RemainingProgramTime',
   ] as const;
+
+  /** Also left off the status tiles where the controls above already show and switch them. */
+  const CONTROLLED_KEYS = [...PROGRAMME_KEYS, 'Setting.PowerState', 'Option.StartInRelative'];
 
   const doorOpen = $derived(
     entities.some(
@@ -149,7 +158,7 @@
     <div class="pt-5">
       <Alert.Root variant="destructive" data-testid="device-error">
         <TriangleAlert aria-hidden="true" />
-        <Alert.Title>This appliance could not be loaded</Alert.Title>
+        <Alert.Title>{t('device.loadFailed')}</Alert.Title>
         <Alert.Description>{failure}</Alert.Description>
       </Alert.Root>
     </div>
@@ -199,7 +208,7 @@
                 >
                   <DoorOpen class="size-4" aria-hidden="true" />
                 </span>
-                Door open
+                {t('device.doorOpen')}
               </div>
             {/if}
             {#if device !== null && isHeating(device.role)}
@@ -212,30 +221,40 @@
                 >
                   <Flame class="size-4" aria-hidden="true" />
                 </span>
-                <span class="font-semibold">Changes are confirmed first</span>
+                <span class="font-semibold">{t('device.confirmFirst')}</span>
               </div>
             {/if}
           </div>
         {/if}
 
         <div class="relative z-30 flex flex-col gap-7">
-          <ProgrammeCard
-            {entities}
-            {programs}
-            {slug}
-            role={device?.role ?? ''}
-            write={device !== null && device.ever_writable ? programmeWrite : undefined}
-            index={2}
-          />
+          <!-- A fridge has no programmes; its modes are on the controls below. -->
+          {#if programs.length > 0}
+            <ProgrammeCard
+              {entities}
+              {programs}
+              {slug}
+              role={device?.role ?? ''}
+              write={device !== null && device.ever_writable ? programmeWrite : undefined}
+              index={2}
+            />
+          {/if}
 
           {#if device !== null && device.ever_writable}
             <SessionControl {api} />
-            <QuickActions {entities} {slug} role={device.role} {write} index={3} />
+            <ApplianceControls {entities} {slug} role={device.role} {write} index={3} />
           {/if}
 
-          <EntityOverview {entities} {programs} exclude={PROGRAMME_KEYS} index={4} />
+          <EntityOverview
+            {entities}
+            {programs}
+            exclude={device !== null && device.ever_writable && offersPower(device.role)
+              ? CONTROLLED_KEYS
+              : PROGRAMME_KEYS}
+            index={4}
+          />
 
-          <ProgramList {programs} index={5} />
+          <ProgramList programs={offeredProgrammes(programs, entities)} index={5} />
 
           <div in:enter|global={{ index: 6 }}>
             <button
@@ -252,10 +271,11 @@
                 <SlidersHorizontal class="size-5" aria-hidden="true" />
               </span>
               <span class="flex min-w-0 flex-1 flex-col">
-                <span class="font-semibold tracking-tight">All features</span>
+                <span class="font-semibold tracking-tight">{t('device.allFeatures')}</span>
                 <span class="text-muted-foreground text-sm">
-                  {entities.length} features{device?.ever_writable === true && changeable > 0
-                    ? ` · ${String(changeable)} you can change`
+                  {t('device.featureCount', { count: entities.length })}{device?.ever_writable ===
+                    true && changeable > 0
+                    ? t('device.changeableCount', { count: changeable })
                     : ''}
                 </span>
               </span>

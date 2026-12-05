@@ -667,8 +667,11 @@ impl hc_transport::NotificationSink for DecodingSink<'_> {
             .unwrap_or(false);
         if redescribed {
             // No value or bound is logged.
+            // `redescribed` is what the web UI keys a refetch on: access and availability are not
+            // values, so no value event carries them.
             tracing::info!(
                 device = self.slug,
+                redescribed = true,
                 "the appliance revised its own description; re-announcing"
             );
         }

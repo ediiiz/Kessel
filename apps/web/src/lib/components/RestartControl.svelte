@@ -16,13 +16,15 @@
    * 3. **It watches for the daemon to come back**, because the 202 is a promise, not a fact. A
    *    Supervisor that refuses (no `hassio_api: true`) produces the same 202.
    */
+  import { APP_NAME } from '$lib/index.js';
+  import { t } from '$lib/i18n.svelte';
   import { CircleCheck, LoaderCircle, Power, TriangleAlert } from '$lib/icons';
   import type { RestartOutcome } from '$lib/api-types';
 
   const {
     restart,
     health,
-    label = 'Restart Kessel',
+    label = t('restart.label', { app: APP_NAME }),
     pollMs = 1000,
     timeoutMs = 60_000,
   }: {
@@ -45,9 +47,13 @@
 
   const STATUS: Record<Phase, string> = {
     idle: '',
-    confirming: 'Every appliance reconnects.',
+    get confirming() {
+      return t('restart.everyAppliance');
+    },
     restarting: '',
-    back: 'Kessel is back.',
+    get back() {
+      return t('restart.back', { app: APP_NAME });
+    },
     'never-left': '',
     failed: '',
   };
@@ -59,7 +65,7 @@
       case 'never-left':
         // The one message worth spelling out here rather than in the table: it is a diagnosis, and the
         // next thing the operator needs is where to look.
-        return 'The restart did not happen. Check the add-on log.';
+        return t('restart.didNotHappen');
       case 'failed':
         return failure;
       default:
@@ -142,7 +148,7 @@
     {:else}
       <Power class="size-4" aria-hidden="true" />
     {/if}
-    {phase === 'confirming' ? 'Yes — restart now' : label}
+    {phase === 'confirming' ? t('restart.yes') : label}
   </button>
 
   {#if status}

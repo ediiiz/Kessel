@@ -16,6 +16,7 @@
    * The signed-in state is a single quiet line, since it is the common case; the sign-in form is a
    * full card, because that is when the operator has something to do.
    */
+  import { t } from '$lib/i18n.svelte';
   import type { ApiClient } from '$lib/api';
   import { CircleCheck, LogIn, LogOut, TriangleAlert } from '$lib/icons';
   import { clearToken, getToken, setToken } from '$lib/token';
@@ -74,7 +75,7 @@
     data-testid="session-active"
   >
     <CircleCheck class="size-3.5 shrink-0 text-success" aria-hidden="true" />
-    <span>Signed in</span>
+    <span>{t('session.signedIn')}</span>
     <button
       data-testid="session-sign-out"
       type="button"
@@ -83,14 +84,14 @@
       class="hover:text-foreground inline-flex items-center gap-1 font-medium underline underline-offset-4 transition-colors disabled:opacity-50"
     >
       <LogOut class="size-3" aria-hidden="true" />
-      {busy ? 'Signing out…' : 'Sign out'}
+      {busy ? t('session.signingOut') : t('session.signOut')}
     </button>
   </p>
 {:else if session.checked}
   <div class="bg-card flex flex-col gap-3 rounded-xl border p-4" data-testid="session-sign-in">
     <div class="flex items-center gap-2">
       <LogIn class="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-      <h2 class="text-sm font-semibold tracking-tight">Sign in to enable writes</h2>
+      <h2 class="text-sm font-semibold tracking-tight">{t('session.signInToWrite')}</h2>
     </div>
 
     <TokenField {token} onchange={edit} />
@@ -103,7 +104,7 @@
         disabled={busy || token === ''}
         class="press bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium disabled:opacity-50"
       >
-        {busy ? 'Signing in…' : 'Sign in'}
+        {busy ? t('session.signingIn') : t('session.signIn')}
       </button>
     </div>
 

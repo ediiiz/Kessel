@@ -45,6 +45,7 @@ export { default as Lock } from '@lucide/svelte/icons/lock';
 export { default as LogIn } from '@lucide/svelte/icons/log-in';
 export { default as LogOut } from '@lucide/svelte/icons/log-out';
 export { default as Microwave } from '@lucide/svelte/icons/microwave';
+export { default as Minus } from '@lucide/svelte/icons/minus';
 export { default as Monitor } from '@lucide/svelte/icons/monitor';
 export { default as Moon } from '@lucide/svelte/icons/moon';
 export { default as OctagonX } from '@lucide/svelte/icons/octagon-x';

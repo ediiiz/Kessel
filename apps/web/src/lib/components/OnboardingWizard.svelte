@@ -20,6 +20,8 @@
    * address form below the result is that correction, and it is offered on success too: it is a
    * normal input, not the error path.
    */
+  import { APP_NAME } from '$lib/index.js';
+  import { t } from '$lib/i18n.svelte';
   import {
     Ban,
     ChevronDown,
@@ -217,7 +219,7 @@
         class="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-semibold"
         aria-hidden="true">1</span
       >
-      <h2 class="text-sm font-semibold tracking-tight">The profile ZIP</h2>
+      <h2 class="text-sm font-semibold tracking-tight">{t('onboarding.profileZip')}</h2>
     </div>
 
     <!--
@@ -230,8 +232,8 @@
     >
       <FileArchive class="text-muted-foreground size-5" aria-hidden="true" />
       {#if chosen === null}
-        <span class="text-sm font-medium">Choose a profile ZIP</span>
-        <span class="text-muted-foreground text-xs">or drop it here</span>
+        <span class="text-sm font-medium">{t('onboarding.chooseZip')}</span>
+        <span class="text-muted-foreground text-xs">{t('onboarding.orDrop')}</span>
       {:else}
         <span class="max-w-full truncate font-mono text-sm font-medium" data-testid="profile-chosen"
           >{chosen.name}</span
@@ -245,7 +247,7 @@
         type="file"
         accept=".zip,application/zip"
         onchange={chooseFile}
-        aria-label="Profile ZIP"
+        aria-label={t('onboarding.zipLabel')}
         class="absolute inset-0 cursor-pointer opacity-0"
       />
     </label>
@@ -255,7 +257,7 @@
         class="text-muted-foreground hover:text-foreground group flex w-fit items-center gap-1.5 text-sm"
       >
         <CircleHelp class="size-4" aria-hidden="true" />
-        Where do I get this file?
+        {t('onboarding.whereFile')}
         <ChevronDown
           class="size-4 transition-transform group-data-[state=open]:rotate-180"
           aria-hidden="true"
@@ -266,7 +268,7 @@
           class="text-muted-foreground flex list-decimal flex-col gap-1.5 rounded-lg border p-3 pl-8 text-sm"
         >
           <li>
-            On a computer, download the
+            {t('onboarding.step1Before')}
             <a
               href={DOWNLOADER_RELEASES}
               target="_blank"
@@ -274,16 +276,15 @@
               class="text-foreground inline-flex items-center gap-1 font-medium underline underline-offset-2"
               >Home Connect Profile Downloader<ExternalLink class="size-3" aria-hidden="true" /></a
             >
-            for Windows, macOS or Linux. It is unsigned, so your system may warn before opening it.
+            {t('onboarding.step1After')}
           </li>
-          <li>Sign in with the account you use in the Home Connect app.</li>
+          <li>{t('onboarding.step2')}</li>
           <li>
-            It saves one ZIP per appliance on that account. Choose the one for this appliance above.
+            {t('onboarding.step3')}
           </li>
         </ol>
         <p class="text-muted-foreground mt-2 text-xs">
-          The ZIP holds the appliance's keys. Kessel stores them only in its own data folder and
-          needs the file once.
+          {t('onboarding.keysNote', { app: APP_NAME })}
         </p>
       </Collapsible.Content>
     </Collapsible.Root>
@@ -296,7 +297,7 @@
         onclick={read}
         class={BUTTON}
       >
-        {busy && !confirming ? 'Reading…' : 'Read profile'}
+        {busy && !confirming ? t('onboarding.reading') : t('onboarding.readProfile')}
       </button>
     </div>
 
@@ -317,13 +318,13 @@
     <Dialog.Content class="sm:max-w-lg" data-testid="confirm-dialog">
       <Dialog.Header>
         <Dialog.Title>
-          {updating === null ? 'Add this appliance' : 'Update this appliance'}
+          {updating === null ? t('onboarding.addThis') : t('onboarding.updateThis')}
         </Dialog.Title>
         <Dialog.Description>
           {#if updating === null}
-            Check it, then set the address.
+            {t('onboarding.checkThenAddress')}
           {:else}
-            Replaces the profile of <span class="font-mono">{updating}</span>.
+            {t('onboarding.replaces')} <span class="font-mono">{updating}</span>.
           {/if}
         </Dialog.Description>
       </Dialog.Header>
@@ -332,21 +333,21 @@
         <dl
           class="bg-muted/40 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 rounded-lg p-3 text-sm"
         >
-          <dt class="text-muted-foreground text-xs">Appliance</dt>
+          <dt class="text-muted-foreground text-xs">{t('onboarding.appliance')}</dt>
           <dd class="font-mono text-xs" data-testid="preview-role">{parsed.role}</dd>
-          <dt class="text-muted-foreground text-xs">Features</dt>
+          <dt class="text-muted-foreground text-xs">{t('onboarding.features')}</dt>
           <dd data-testid="preview-entity-count">{parsed.entity_count}</dd>
-          <dt class="text-muted-foreground text-xs">Skipped</dt>
+          <dt class="text-muted-foreground text-xs">{t('onboarding.skipped')}</dt>
           <dd data-testid="preview-skipped">{parsed.skipped_entity_count}</dd>
-          <dt class="text-muted-foreground text-xs">Connection</dt>
+          <dt class="text-muted-foreground text-xs">{t('onboarding.connection')}</dt>
           <dd class="font-mono text-xs" data-testid="preview-transport">
-            {parsed.transport === 'aes' ? 'AES over ws' : 'TLS-PSK over wss'}
+            {parsed.transport === 'aes' ? t('onboarding.aes') : t('onboarding.tls')}
           </dd>
         </dl>
 
         <div class="flex flex-col gap-3">
           <label class="flex flex-col gap-1">
-            <span class="text-muted-foreground text-xs font-medium">Name</span>
+            <span class="text-muted-foreground text-xs font-medium">{t('onboarding.name')}</span>
             <input
               data-testid="confirm-slug"
               type="text"
@@ -356,11 +357,11 @@
               oninput={editSlug}
               class={cn(FIELD, 'font-mono')}
             />
-            <span class="text-muted-foreground text-xs"> Used in MQTT topics. </span>
+            <span class="text-muted-foreground text-xs">{t('onboarding.usedInTopics')}</span>
           </label>
 
           <label class="flex flex-col gap-1">
-            <span class="text-muted-foreground text-xs font-medium">Address</span>
+            <span class="text-muted-foreground text-xs font-medium">{t('onboarding.address')}</span>
             <input
               data-testid="confirm-host"
               type="text"
@@ -375,7 +376,7 @@
           </label>
 
           <label class="flex flex-col gap-1">
-            <span class="text-muted-foreground text-xs font-medium">Port</span>
+            <span class="text-muted-foreground text-xs font-medium">{t('onboarding.port')}</span>
             <input
               data-testid="confirm-port"
               type="text"
@@ -408,7 +409,7 @@
           onclick={() => (confirming = false)}
           class="press hover:bg-muted inline-flex h-9 items-center rounded-lg border px-3 text-sm font-medium disabled:opacity-50"
         >
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           data-testid="confirm-submit"
@@ -418,11 +419,11 @@
           class={BUTTON}
         >
           {#if busy}
-            Connecting…
+            {t('common.connecting')}
           {:else if updating === null}
-            Add appliance
+            {t('onboarding.add')}
           {:else}
-            Update appliance
+            {t('onboarding.update')}
           {/if}
         </button>
       </Dialog.Footer>
@@ -437,21 +438,23 @@
           class="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-semibold"
           aria-hidden="true">2</span
         >
-        <h2 class="text-sm font-semibold tracking-tight">What Kessel added</h2>
+        <h2 class="text-sm font-semibold tracking-tight">
+          {t('onboarding.whatAdded', { app: APP_NAME })}
+        </h2>
       </div>
 
       <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-sm">
-        <dt class="text-muted-foreground text-xs">Device</dt>
+        <dt class="text-muted-foreground text-xs">{t('onboarding.device')}</dt>
         <dd class="font-mono text-xs break-all" data-testid="result-slug">{result.device.slug}</dd>
-        <dt class="text-muted-foreground text-xs">Role</dt>
+        <dt class="text-muted-foreground text-xs">{t('onboarding.role')}</dt>
         <dd class="font-mono text-xs" data-testid="result-role">{result.device.role}</dd>
-        <dt class="text-muted-foreground text-xs">Features</dt>
+        <dt class="text-muted-foreground text-xs">{t('onboarding.features')}</dt>
         <dd data-testid="result-entity-count">{result.device.entity_count}</dd>
-        <dt class="text-muted-foreground text-xs">Skipped entities</dt>
+        <dt class="text-muted-foreground text-xs">{t('onboarding.skippedEntities')}</dt>
         <dd data-testid="result-skipped">{result.skipped_entity_count}</dd>
-        <dt class="text-muted-foreground text-xs">Host</dt>
+        <dt class="text-muted-foreground text-xs">{t('onboarding.host')}</dt>
         <dd class="font-mono text-xs" data-testid="result-host-source">{result.host_source}</dd>
-        <dt class="text-muted-foreground text-xs">Connection</dt>
+        <dt class="text-muted-foreground text-xs">{t('onboarding.connection')}</dt>
         <dd
           class={cn('flex items-start gap-1.5', !connected && 'text-destructive')}
           data-testid="result-connection"
@@ -470,7 +473,7 @@
 
       {#if !connected}
         <p class="text-muted-foreground text-xs" data-testid="saved-anyway">
-          Saved anyway. Fix the address below.
+          {t('onboarding.savedAnyway')}
         </p>
       {/if}
     </div>
@@ -493,7 +496,7 @@
           class="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-semibold"
           aria-hidden="true">3</span
         >
-        <h2 class="text-sm font-semibold tracking-tight">Correct the address</h2>
+        <h2 class="text-sm font-semibold tracking-tight">{t('onboarding.correctAddress')}</h2>
       </div>
 
       <p
@@ -504,14 +507,14 @@
         data-testid="manual-host-reason"
       >
         {#if needsManualIp}
-          Not reachable at that address.
+          {t('onboarding.notReachable')}
         {:else}
-          Connected.
+          {t('onboarding.connected')}
         {/if}
       </p>
 
       <label class="flex flex-col gap-1">
-        <span class="text-muted-foreground text-xs font-medium">Appliance host or IP</span>
+        <span class="text-muted-foreground text-xs font-medium">{t('onboarding.hostOrIp')}</span>
         <input
           data-testid="manual-host"
           type="text"
@@ -533,7 +536,7 @@
           onclick={retryAtManualHost}
           class={BUTTON}
         >
-          {busy ? 'Connecting…' : 'Try this host'}
+          {busy ? t('common.connecting') : t('onboarding.tryHost')}
         </button>
       </div>
     </div>

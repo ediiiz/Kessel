@@ -14,6 +14,8 @@
  * the survey behind them is in `value.test.ts`.
  */
 
+import { t } from './i18n.svelte';
+
 /** What every surface shows where the appliance has reported nothing. */
 const NOTHING = '—';
 
@@ -102,6 +104,7 @@ const SECONDS_SUFFIXES = [
   'ElapsedProgramTime',
   'StartInRelative',
   'EstimatedRemainingTime',
+  'EstimatedTotalProgramTime',
   'SilenceOnDemandRemainingTime',
 ] as const;
 
@@ -168,6 +171,8 @@ export function displayValue(
   featureKey: string | null,
   value: string | null,
   programs: readonly ProgramName[] = [],
+  /** The catalogue's names for enum members, keyed by the raw member (`option_labels`). */
+  memberLabels: Readonly<Record<string, string>> = {},
 ): string {
   if (isAbsent(value) || value === null) {
     return NOTHING;
@@ -177,11 +182,11 @@ export function displayValue(
 
   const folded = raw.toLowerCase();
   if (folded === 'true' || folded === 'false') {
-    return folded === 'true' ? 'Yes' : 'No';
+    return folded === 'true' ? t('common.yes') : t('common.no');
   }
 
   if (PROGRAMME_SUFFIXES.some((suffix) => key.endsWith(suffix))) {
-    return raw === '0' ? 'None' : (programName(raw, programs) ?? raw);
+    return raw === '0' ? t('common.none') : (programName(raw, programs) ?? raw);
   }
 
   if (SECONDS_SUFFIXES.some((suffix) => key.endsWith(suffix))) {
@@ -196,8 +201,10 @@ export function displayValue(
 
   const items = listLength(raw);
   if (items !== null) {
-    return items === 0 ? 'no items' : `${String(items)} item${items === 1 ? '' : 's'}`;
+    return items === 0
+      ? t('common.noItems')
+      : t(items === 1 ? 'common.oneItem' : 'common.manyItems', { count: items });
   }
 
-  return raw;
+  return memberLabels[raw] ?? raw;
 }

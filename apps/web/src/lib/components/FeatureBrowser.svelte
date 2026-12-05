@@ -12,9 +12,11 @@
   import * as InputGroup from '$lib/components/ui/input-group';
   import * as ToggleGroup from '$lib/components/ui/toggle-group';
   import {
+    browserText,
     FEATURE_SECTIONS,
     featureSection,
     namesakeHints,
+    sectionLabel,
     type FeatureSection,
   } from '$lib/features';
   import { Search } from '$lib/icons';
@@ -100,9 +102,9 @@
   }
 
   const FILTERS: readonly { id: Filter; label: string }[] = [
-    { id: 'reported', label: 'In use' },
-    { id: 'writable', label: 'Changeable' },
-    { id: 'all', label: 'All' },
+    { id: 'reported', label: browserText('features.inUse') },
+    { id: 'writable', label: browserText('features.changeable') },
+    { id: 'all', label: browserText('features.all') },
   ];
 </script>
 
@@ -114,8 +116,8 @@
       </InputGroup.Addon>
       <InputGroup.Input
         type="search"
-        placeholder="Search features"
-        aria-label="Search features"
+        placeholder={browserText('features.search')}
+        aria-label={browserText('features.search')}
         value={view.query}
         oninput={editQuery}
         data-testid="feature-search"
@@ -128,7 +130,7 @@
       value={filter}
       onValueChange={pick}
       class="flex flex-wrap justify-start gap-2"
-      aria-label="Show"
+      aria-label={browserText('features.show')}
     >
       {#each FILTERS as option (option.id)}
         <ToggleGroup.Item
@@ -151,9 +153,9 @@
       <Empty.Root class="rounded-3xl border border-dashed" data-testid="feature-empty">
         <Empty.Header>
           <Empty.Media variant="icon"><Search aria-hidden="true" /></Empty.Media>
-          <Empty.Title>Nothing matches</Empty.Title>
+          <Empty.Title>{browserText('features.nothingMatches')}</Empty.Title>
           <Empty.Description
-            >Try another search, or show all {counts.all} features.</Empty.Description
+            >{browserText('features.tryAnother', { count: counts.all })}</Empty.Description
           >
         </Empty.Header>
       </Empty.Root>
@@ -165,7 +167,7 @@
           data-section={group.section}
         >
           <h3 class="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
-            {group.section}
+            {sectionLabel(group.section)}
             <span class="font-normal tabular-nums">· {group.rows.length}</span>
           </h3>
           <ul class="glass divide-border/50 divide-y overflow-hidden rounded-3xl border">

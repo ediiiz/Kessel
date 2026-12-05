@@ -38,11 +38,14 @@
     dishwasher: Droplets,
     fridgefreezer: Refrigerator,
     refrigerator: Refrigerator,
+    fridge: Refrigerator,
     // A freezer and a fridge are the same cabinet in Lucide, so the freezer takes the cold.
     freezer: Snowflake,
     winecooler: Wine,
     washer: WashingMachine,
     washingmachine: WashingMachine,
+    // A washer-dryer washes first; the drum is the honest glyph for it.
+    washerdryer: WashingMachine,
     // No dryer glyph; `shirt` keeps it in the laundry pair without repeating the washer's drum.
     dryer: Shirt,
     hood: AirVent,

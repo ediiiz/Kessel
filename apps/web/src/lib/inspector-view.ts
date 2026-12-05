@@ -3,6 +3,8 @@
  * the severity tone, and the redraw cadence. Nothing here touches the DOM, the stream or `$state`.
  */
 import type { LogEntry } from '$lib/frame-log';
+import { t } from '$lib/i18n.svelte';
+import type { MessageKey } from '$lib/i18n/en';
 import type { TraceSource } from '$lib/api-types';
 
 /**
@@ -91,4 +93,12 @@ function pad(n: number, width = 2): string {
 export function frameTime(timestampMs: number): string {
   const at = new Date(timestampMs);
   return `${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}.${pad(at.getMilliseconds(), 3)}`;
+}
+
+/** The frame inspector's own words, for the inspector component (`frames.*` keys only). */
+export function inspectorText(
+  key: Extract<MessageKey, `frames.${string}`>,
+  params?: Record<string, string | number>,
+): string {
+  return t(key, params);
 }
